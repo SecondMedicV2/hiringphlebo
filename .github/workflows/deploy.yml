@@ -1,0 +1,45 @@
+# Publishes https://hiringphlebo.thyrocarejobs.in (Google ads landing page).
+# There is no copy of the site here: each run takes the latest files from
+# SecondMedicV2/Phlebo-Screening (main). On this hostname the page shows the
+# form-first flow. Edit the site in Phlebo-Screening, not here.
+# Updates arrive within about an hour, or click "Run workflow" to publish now.
+name: Deploy hiringphlebo.thyrocarejobs.in
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the site from Phlebo-Screening
+        uses: actions/checkout@v7
+        with:
+          repository: SecondMedicV2/Phlebo-Screening
+          ref: main
+          path: site
+      - name: Point canonical URL at this subdomain
+        run: |
+          sed -i 's#https://thyrocarejobs.in/"#https://hiringphlebo.thyrocarejobs.in/"#g' site/index.html
+          rm -rf site/.git site/.github
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
